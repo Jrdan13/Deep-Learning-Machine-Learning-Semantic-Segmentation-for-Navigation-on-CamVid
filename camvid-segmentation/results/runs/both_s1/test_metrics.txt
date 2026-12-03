@@ -1,0 +1,33 @@
+TEST SET (233 images) - run both_s1 (unet, best.pt)
+
+11-class results:
+  class           IoU    Dice
+  Sky          0.9179  0.9572
+  Building     0.8154  0.8983
+  Pole         0.2910  0.4508
+  Road         0.9498  0.9743
+  Pavement     0.8255  0.9044
+  Tree         0.7526  0.8588
+  SignSymbol   0.4390  0.6102
+  Fence        0.3561  0.5251
+  Car          0.8121  0.8963
+  Pedestrian   0.5544  0.7133
+  Bicyclist    0.5809  0.7349
+  MEAN         0.6632  0.7749
+  pixel accuracy: 0.9099
+
+3-class navigation results (Drivable / Obstacle / Other):
+  group           IoU    Dice
+  Drivable     0.9498  0.9743
+  Obstacle     0.9457  0.9721
+  Other        0.8835  0.9382
+  MEAN         0.9263  0.9615
+  pixel accuracy: 0.9634
+
+Navigation safety:
+  obstacle pixels predicted as drivable: 0.30%
+  drivable pixels predicted as obstacle: 0.52%
+  dynamic obstacles predicted as Road:
+    Car         2.77%
+    Pedestrian  0.38%
+    Bicyclist   0.58%

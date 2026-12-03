@@ -1,0 +1,33 @@
+TEST SET (233 images) - run fcn_both (fcn, best.pt)
+
+11-class results:
+  class           IoU    Dice
+  Sky          0.9050  0.9501
+  Building     0.8185  0.9002
+  Pole         0.2108  0.3482
+  Road         0.9329  0.9653
+  Pavement     0.7772  0.8746
+  Tree         0.7538  0.8596
+  SignSymbol   0.4334  0.6047
+  Fence        0.4039  0.5754
+  Car          0.8188  0.9003
+  Pedestrian   0.5234  0.6871
+  Bicyclist    0.5841  0.7375
+  MEAN         0.6511  0.7639
+  pixel accuracy: 0.9050
+
+3-class navigation results (Drivable / Obstacle / Other):
+  group           IoU    Dice
+  Drivable     0.9329  0.9653
+  Obstacle     0.9353  0.9666
+  Other        0.8577  0.9234
+  MEAN         0.9086  0.9518
+  pixel accuracy: 0.9544
+
+Navigation safety:
+  obstacle pixels predicted as drivable: 0.46%
+  drivable pixels predicted as obstacle: 0.59%
+  dynamic obstacles predicted as Road:
+    Car         4.27%
+    Pedestrian  0.54%
+    Bicyclist   3.52%

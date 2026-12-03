@@ -46,9 +46,13 @@ Ablation on the U-Net (two-seed means):
 
 ![Accuracy vs speed](camvid-segmentation/results/figures/paper/fig_speed_accuracy.png)
 
-Qualitative examples from the first baseline model (columns: image, ground truth, prediction, navigation map with green = drivable, red = obstacle, gray = other):
+Side by side on the same six test images (navigation maps; green = drivable, red = obstacle, gray = other). A version with the class colors is `camvid-segmentation/results/figures/paper/fig_compare_classes.png`:
 
-![Test predictions](camvid-segmentation/results/figures/test_predictions.png)
+![Qualitative comparison of the three architectures](camvid-segmentation/results/figures/paper/fig_compare_nav.png)
+
+Qualitative examples from the final U-Net (strong augmentation, cross-entropy + Dice, seed 0), on six evenly spaced test images (columns: image, ground truth, prediction, navigation map with green = drivable, red = obstacle, gray = other). The same six images for the first baseline model (mild augmentation, class-weighted loss) are in `camvid-segmentation/results/figures/test_predictions.png`.
+
+![Test predictions, final U-Net](camvid-segmentation/results/figures/test_predictions_both.png)
 
 ## Demo video
 

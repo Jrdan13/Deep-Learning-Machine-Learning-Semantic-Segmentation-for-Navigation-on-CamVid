@@ -1,0 +1,33 @@
+TEST SET (233 images) - run dlv3p_both (deeplabv3plus, best.pt)
+
+11-class results:
+  class           IoU    Dice
+  Sky          0.9144  0.9553
+  Building     0.8176  0.8996
+  Pole         0.2699  0.4251
+  Road         0.9434  0.9709
+  Pavement     0.8042  0.8915
+  Tree         0.7508  0.8577
+  SignSymbol   0.4319  0.6032
+  Fence        0.2991  0.4605
+  Car          0.8145  0.8978
+  Pedestrian   0.5280  0.6911
+  Bicyclist    0.4959  0.6630
+  MEAN         0.6427  0.7560
+  pixel accuracy: 0.9078
+
+3-class navigation results (Drivable / Obstacle / Other):
+  group           IoU    Dice
+  Drivable     0.9434  0.9709
+  Obstacle     0.9410  0.9696
+  Other        0.8737  0.9326
+  MEAN         0.9194  0.9577
+  pixel accuracy: 0.9598
+
+Navigation safety:
+  obstacle pixels predicted as drivable: 0.41%
+  drivable pixels predicted as obstacle: 0.51%
+  dynamic obstacles predicted as Road:
+    Car         3.90%
+    Pedestrian  0.41%
+    Bicyclist   2.85%
