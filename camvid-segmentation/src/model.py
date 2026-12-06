@@ -3,7 +3,9 @@ import torch.nn.functional as F
 import segmentation_models_pytorch as smp
 from segmentation_models_pytorch.encoders import get_encoder
 
-NUM_CLASSES = 11
+from common import N_CLASSES
+
+NUM_CLASSES = N_CLASSES  # 11 classes; Void is not a network output
 ARCHS = ["unet", "fcn", "deeplabv3plus"]  # add new models here
 
 

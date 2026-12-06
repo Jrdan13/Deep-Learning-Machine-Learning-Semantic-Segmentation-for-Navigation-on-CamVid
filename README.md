@@ -33,7 +33,7 @@ Ablation on the U-Net (two-seed means):
 - **Strong augmentation alone lowered mIoU** (-1.2 points), mostly on thin classes (Pole, Fence). Together with Dice its extra effect (+0.5 points) is smaller than the seed-to-seed spread, so it is not established. It did reduce obstacle-called-drivable and car-called-road errors when used with plain cross-entropy.
 - **U-Net is the most accurate of the three architectures** on test and on every navigation measure. DeepLabV3+ needs the same compute and runs at about the same speed, so it offers no advantage here. FCN-8s is about 1.7 times faster (78 vs 46 FPS) with 40% fewer GFLOPs, at a cost of about 1.9 mIoU points. All three run above 30 FPS on the laptop GPU.
 - **Thin and small classes remain hard** for every model: Pole stays at 0.21 to 0.29 IoU and Fence at 0.29 to 0.39.
-- Large classes are reliable: Road IoU is about 0.95 and the 3-group (drivable / obstacle / other) mIoU is about 0.92 for the first baseline model.
+- Large classes are reliable: Road IoU is about 0.95 for the final U-Net recipe. For the earlier baseline model (`current`) the 3-group (drivable / obstacle / other) test mIoU was 0.92; it was not recomputed for the final models.
 
 ## Figures
 
@@ -64,9 +64,10 @@ A short street-video demo runs the three trained models side by side and overlay
 
 ```
 camvid-segmentation/
-  src/         dataset.py, model.py, train.py, eval_run.py, evaluate.py,
-               nav_metrics.py, measure.py, make_figures.py, demo.py
+  src/         common.py (shared constants), dataset.py, model.py, train.py, eval_run.py,
+               evaluate.py, nav_metrics.py, measure.py, make_figures.py, demo.py
   results/     ablation.csv, efficiency.csv, runs/<name>/ (logs and metrics), figures/, demo/
+  archive/     superseded records of the first baseline model
   README.md    method, evaluation protocol, how to reproduce
   RESULTS.md   complete record of every run
   requirements.txt
@@ -88,6 +89,7 @@ Data download, training, evaluation and figure commands are in [`camvid-segmenta
 
 ## Limitations
 
+- The test set was evaluated for every run, and the final recipe was chosen from the ablation, where test results were visible next to validation. Validation shows the same ordering for the Dice effect, and the extra effect of strong augmentation is within the noise on both sets, so the conclusions do not depend on the test set. The reported test numbers are still not a perfectly untouched estimate.
 - Two seeds per setting; differences below about 1 mIoU point are not reliable. The validation set has 101 images and the test frames come from a few video sequences, so neighboring frames repeat the same mistakes.
 - One shared training recipe was used, chosen from the U-Net ablation. FCN-8s and DeepLabV3+ might do better with their own settings.
 - The driving corridor (ROI) is hand-chosen. The ROI pavement-to-road rate varied a lot between seeds and is not used for conclusions.

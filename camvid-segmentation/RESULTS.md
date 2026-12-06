@@ -1,6 +1,6 @@
 # CamVid Semantic Segmentation for Navigation: Full Results Record
 
-Last updated 2026-11-21. Complete record of every run: setup, training logs of the first model, test and navigation results, the augmentation and loss ablation, and the comparison of U-Net, FCN-8s and DeepLabV3+ (all with a ResNet34 encoder). Per-epoch logs of all later runs are in `results/runs/<name>/log.csv`.
+Last updated 2026-11-22. Complete record of every run: setup, training logs of the first model, test and navigation results, the augmentation and loss ablation, and the comparison of U-Net, FCN-8s and DeepLabV3+ (all with a ResNet34 encoder). Per-epoch logs of all later runs are in `results/runs/<name>/log.csv`.
 
 ---
 
@@ -183,12 +183,13 @@ Pixel accuracy: 0.9615.
 
 ## 9. Files
 
-- Code (`src/`): `dataset.py`, `model.py`, `train.py`, `eval_run.py`, `evaluate.py`, `nav_metrics.py`, `measure.py`, `make_figures.py`, `demo.py`
+- Code (`src/`): `common.py` (shared constants: classes, navigation grouping, ROI, paths), `dataset.py`, `model.py`, `train.py`, `eval_run.py`, `evaluate.py`, `nav_metrics.py`, `measure.py`, `make_figures.py`, `demo.py`
 - Per-run outputs (`results/runs/<name>/`): `log.csv`, `config.json`, `summary.txt`, `test_per_class.txt`
 - Summary tables: `results/ablation.csv`, `results/efficiency.csv`
 - Figures: `results/figures/` and `results/figures/paper/` (PNG and PDF)
 - Demo video: `results/demo/demo.mp4` and `demo_snapshot.png` (made with `src/demo.py`)
 - Model weights are not in the repository (`checkpoints/` is excluded by `.gitignore`).
+- Archive: `archive/baseline/` holds the superseded records of the first baseline model (earlier `RESULTS.md`, `test_metrics.txt`, `nav_metrics.txt`).
 
 ---
 
@@ -262,7 +263,8 @@ Validation (last-5 mean) shows the same pattern: Dice +2.4 / +4.0, augmentation 
 - Two seeds per cell is too few for significance tests; report means with ranges.
 - The validation set has 101 images and the test frames come from a few video sequences (neighboring frames repeat the same errors), so differences below about 1 mIoU point are not reliable.
 - ROI percentages are computed on small pixel counts and the ROI shape is a hand-chosen trapezoid.
-- The checkpoint is chosen by validation mIoU; test is used for reporting only.
+- **Seeds.** `--seed` seeds Python, NumPy, PyTorch and the albumentations colour augmentations (separately for each data-loading worker); on the same machine, the same seed and settings give the same training log. The runs reported here were made before the albumentations pipeline was seeded, so their colour augmentations were random: re-running them gives statistically similar numbers (within the seed-to-seed spread), not identical ones. Results also differ slightly across GPU types.
+- The checkpoint is chosen by validation mIoU; test is used for reporting only. The test set was evaluated for every run, and the final recipe was chosen from the ablation, where test results were visible next to validation. Validation shows the same ordering for the Dice effect, and the extra effect of strong augmentation is within the noise on both sets, so the conclusions do not depend on the test set. The reported test numbers are still not a perfectly untouched estimate.
 
 ### 10.7 See also
 

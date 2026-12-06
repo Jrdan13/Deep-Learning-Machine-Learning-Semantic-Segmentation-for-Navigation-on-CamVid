@@ -1,32 +1,21 @@
 import argparse
 import csv
-import json
-from pathlib import Path
 
-import cv2
 import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from dataset import CamVidDataset, CLASSES, VOID
-from model import build_model, NUM_CLASSES
+from common import (CAR, CLASSES, DATA, GROUP, OUT, PAVE, ROAD, RUNS, VOID,
+                    get_device, load_model, roi_mask, run_config)
+from dataset import CamVidDataset
+from model import NUM_CLASSES
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA, CKPT = ROOT / "data" / "camvid", ROOT / "checkpoints"
-RUNS, TABLE = ROOT / "results" / "runs", ROOT / "results" / "ablation.csv"
-N, H, W, H0 = NUM_CLASSES, 384, 480, 360
-ROAD, PAVE, CAR = 3, 4, 8
-GROUP = np.full(N, 1); GROUP[3] = 0; GROUP[[0, 4]] = 2  # 0 drivable, 1 obstacle, 2 other
+TABLE = OUT / "ablation.csv"
+N = NUM_CLASSES
 COLS = ["name", "aug", "loss", "val_best_miou", "val_last5_miou", "test_miou", "test_dice",
         "road_iou", "roi_obstacle_to_drivable", "roi_pavement_to_road", "car_to_road"]
-
-
-def roi_mask():  # same driving corridor as nav_metrics.py
-    pts = np.array([[int(0.05 * W), H0], [int(0.95 * W), H0],
-                    [int(0.62 * W), int(0.50 * H0)], [int(0.38 * W), int(0.50 * H0)]], np.int32)
-    m = np.zeros((H, W), np.uint8)
-    cv2.fillPoly(m, [pts], 1)
-    return m.astype(bool)
+# Runs made before the run logger existed have no config.json; this is the original model's setup.
+LEGACY_CFG = {"aug": "mild", "loss": "ce_dice", "class_weights": True}
 
 
 @torch.no_grad()
@@ -35,17 +24,13 @@ def main():
     ap.add_argument("--name", required=True)
     name = ap.parse_args().name
 
-    dev = torch.device("cuda")
-    cfg_path = RUNS / name / "config.json"
-    cfg = (json.loads(cfg_path.read_text()) if cfg_path.exists()
-           else {"aug": "mild", "loss": "ce_dice", "class_weights": True})
-    model = build_model(cfg.get("arch", "unet"), pretrained=False).to(dev)
-    model.load_state_dict(torch.load(CKPT / name / "best.pt", map_location=dev))
-    model.eval()
+    dev = get_device()
+    cfg = run_config(name, LEGACY_CFG)
+    model = load_model(name, dev, cfg.get("arch", "unet"))
     dl = DataLoader(CamVidDataset(DATA, "test"), 4, shuffle=False, num_workers=0)
 
     group = torch.tensor(GROUP, device=dev)
-    roi = torch.from_numpy(roi_mask()).to(dev)
+    roi = torch.from_numpy(roi_mask()[0]).to(dev)  # same driving corridor as nav_metrics.py
     conf = torch.zeros(N * N, dtype=torch.long, device=dev)
     c3 = torch.zeros(9, dtype=torch.long, device=dev)    # 3-group matrix inside the ROI
     pav = torch.zeros(2, dtype=torch.long, device=dev)   # ROI pavement pixels, called road
@@ -69,9 +54,6 @@ def main():
     g = c3.view(3, 3).cpu().numpy().astype(float)
     pav, car = pav.cpu().numpy(), car.cpu().numpy()
 
-    cfg_path = RUNS / name / "config.json"
-    cfg = (json.loads(cfg_path.read_text()) if cfg_path.exists()
-           else {"aug": "mild", "loss": "ce_dice", "class_weights": True})  # the original model
     loss_label = cfg["loss"] + ("+w" if cfg.get("class_weights") else "")
     vb = v5 = ""
     log_path = RUNS / name / "log.csv"

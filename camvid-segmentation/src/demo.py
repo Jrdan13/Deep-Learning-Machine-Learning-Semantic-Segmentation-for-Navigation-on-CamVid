@@ -7,25 +7,17 @@ Examples (from the project folder):
   python src\\demo.py --camvid --start 0 --count 80          # CamVid test frames with ground truth
 Models are loaded from checkpoints/<name>/best.pt; the architecture comes from results/runs/<name>/config.json."""
 import argparse
-import json
 import time
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data" / "camvid"
-CKPT = ROOT / "checkpoints"
-RUNS = ROOT / "results" / "runs"
+from common import ARCH_LABEL, CKPT, DATA, GROUP as _GROUP, ROOT, run_arch
 
 # class -> navigation group: 0 drivable (Road), 1 obstacle, 2 other (Sky, Pavement); 3 = Void (ground truth only)
-GROUP = np.full(12, 1, np.uint8)
-GROUP[3] = 0
-GROUP[[0, 4]] = 2
-GROUP[11] = 3
+GROUP = np.append(_GROUP, 3).astype(np.uint8)
 NAV_RGB = np.array([[0, 200, 0], [220, 30, 30], [140, 140, 140], [25, 25, 25]], np.uint8)
-ARCH_LABEL = {"unet": "U-Net", "fcn": "FCN-8s", "deeplabv3plus": "DeepLabV3+"}
 MEAN = np.array([0.485, 0.456, 0.406], np.float32)
 STD = np.array([0.229, 0.224, 0.225], np.float32)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
@@ -39,8 +31,7 @@ class Predictor:
         from model import build_model
         self.torch = torch
         self.dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
-        cfg = RUNS / name / "config.json"
-        arch = json.loads(cfg.read_text()).get("arch", "unet") if cfg.exists() else "unet"
+        arch = run_arch(name)
         self.model = build_model(arch, pretrained=False).to(self.dev)
         self.model.load_state_dict(torch.load(CKPT / name / "best.pt", map_location=self.dev))
         self.model.eval()

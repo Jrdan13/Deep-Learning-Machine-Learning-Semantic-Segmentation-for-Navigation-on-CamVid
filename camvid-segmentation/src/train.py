@@ -3,7 +3,6 @@ import csv
 import json
 import os
 import random
-from pathlib import Path
 
 import cv2
 import numpy as np
@@ -13,13 +12,10 @@ import segmentation_models_pytorch as smp
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-from dataset import CamVidDataset, CLASSES, VOID
+from common import CKPT, CLASSES, DATA, RUNS, VOID, get_device
+from dataset import CamVidDataset, seed_worker
 from model import build_model, NUM_CLASSES
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data" / "camvid"
-CKPT = ROOT / "checkpoints"
-RUNS = ROOT / "results" / "runs"
 FIELDS = ["epoch", "loss", "val_miou", "val_dice", "pixel_acc"]
 
 
@@ -85,16 +81,21 @@ def main():
     (log_dir / "config.json").write_text(json.dumps(vars(args), indent=2))
 
     set_seed(args.seed)
-    device = torch.device("cuda")
-    torch.backends.cudnn.benchmark = True
-    print(f"Run '{args.name}' | {torch.cuda.get_device_name(0)} | aug={args.aug} | "
+    device = get_device()
+    on_gpu = device.type == "cuda"
+    torch.backends.cudnn.benchmark = on_gpu
+    if not on_gpu:
+        print("WARNING: no CUDA GPU found, training on the CPU. This works but is very slow.")
+    print(f"Run '{args.name}' | {torch.cuda.get_device_name(0) if on_gpu else 'CPU'} | aug={args.aug} | "
           f"loss={args.loss} | class weights={args.class_weights} | seed={args.seed}")
 
-    train_dl = DataLoader(CamVidDataset(DATA, "train", args.aug), args.bs, shuffle=True,
-                          num_workers=args.workers, pin_memory=True, drop_last=True,
-                          persistent_workers=args.workers > 0)
+    train_ds = CamVidDataset(DATA, "train", args.aug)
+    train_ds.tf.set_random_seed(args.seed)  # used when --workers 0; workers are seeded by seed_worker
+    train_dl = DataLoader(train_ds, args.bs, shuffle=True,
+                          num_workers=args.workers, pin_memory=on_gpu, drop_last=True,
+                          persistent_workers=args.workers > 0, worker_init_fn=seed_worker)
     val_dl = DataLoader(CamVidDataset(DATA, "val"), args.bs, shuffle=False,
-                        num_workers=args.workers, pin_memory=True)
+                        num_workers=args.workers, pin_memory=on_gpu)
 
     model = build_model(args.arch).to(device)
     w = class_weights().to(device) if args.class_weights else None
@@ -154,6 +155,12 @@ def main():
         safe_save({"model": model.state_dict(), "opt": opt.state_dict(),
                    "sched": sched.state_dict(), "epoch": epoch,
                    "best_miou": best_miou, "best_epoch": best_epoch}, ck_dir / "last.pt")
+
+    if best_iou is None and (ck_dir / "best.pt").exists():
+        # A resumed run that did not improve after resuming has no per-class numbers in memory:
+        # recompute them from the best checkpoint so summary.txt is always complete.
+        model.load_state_dict(torch.load(ck_dir / "best.pt", map_location=device))
+        best_iou, best_dice, _ = evaluate(model, val_dl, device)
 
     with open(log_path, newline="") as f:
         vals = [float(r["val_miou"]) for r in csv.DictReader(f)]

@@ -1,26 +1,15 @@
 """Navigation metrics of one run on the test set: driving-corridor (ROI) errors, car-called-road
 figure and ROI check figure. Usage: python src\\nav_metrics.py <run name>      (default: both)"""
-import cv2
+import argparse
+
 import numpy as np
 import torch
 import matplotlib.pyplot as plt
 from torch.utils.data import DataLoader
 
-from dataset import CamVidDataset, CLASSES, VOID, MEAN, STD
-from model import build_model
-from evaluate import GROUP, PALETTE, H0, DATA, CKPT, OUT, FIG, NAME, ARCH
-
-ROAD, PAVE, CAR = 3, 4, 8
-H, W = 384, 480
-
-
-def roi_mask():
-    """Trapezoid in front of the vehicle (fractions of the 360x480 image). Tweak if needed."""
-    pts = np.array([[int(0.05 * W), H0], [int(0.95 * W), H0],
-                    [int(0.62 * W), int(0.50 * H0)], [int(0.38 * W), int(0.50 * H0)]], np.int32)
-    m = np.zeros((H, W), np.uint8)
-    cv2.fillPoly(m, [pts], 1)
-    return m.astype(bool), pts
+from common import (CAR, DATA, FIG, GROUP, H0, OUT, PALETTE, PAVE, ROAD, VOID,
+                    get_device, load_model, roi_mask, run_arch)
+from dataset import CamVidDataset, MEAN, STD
 
 
 def report(name, c):
@@ -36,10 +25,13 @@ def report(name, c):
 
 @torch.no_grad()
 def main():
-    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = build_model(ARCH, pretrained=False).to(dev)
-    model.load_state_dict(torch.load(CKPT / NAME / "best.pt", map_location=dev))
-    model.eval()
+    ap = argparse.ArgumentParser(description="Navigation metrics of one run on the test set.")
+    ap.add_argument("name", nargs="?", default="both", help="run name (default: both)")
+    name = ap.parse_args().name
+    arch = run_arch(name)  # read from the run's config.json
+
+    dev = get_device()
+    model = load_model(name, dev, arch)
 
     ds = CamVidDataset(DATA, "test")
     dl = DataLoader(ds, 4, shuffle=False, num_workers=0)
@@ -68,7 +60,7 @@ def main():
         pf[2] += (pv & roi_t).sum().item(); pf[3] += (pv & pr & roi_t).sum().item()
 
     car_err, car_tot, bright = np.array(car_err), np.array(car_tot), np.array(bright)
-    lines = [f"NAVIGATION METRICS (test set, run {NAME}, {ARCH}, best.pt)", ""]
+    lines = [f"NAVIGATION METRICS (test set, run {name}, {arch}, best.pt)", ""]
     lines += report("Whole image:", full.cpu().numpy().reshape(3, 3)) + [""]
     lines += report("Inside driving ROI:", inroi.cpu().numpy().reshape(3, 3)) + [""]
     lines += [f"Pavement called Road: whole image {100 * pf[1] / max(pf[0], 1):.2f}% | "
@@ -80,7 +72,7 @@ def main():
     lines += [f"  #{i}: {car_err[i]} / {car_tot[i]}, {bright[i]:.3f}" for i in top]
     text = "\n".join(lines)
     print(text)
-    run_dir = OUT / "runs" / NAME
+    run_dir = OUT / "runs" / name
     run_dir.mkdir(parents=True, exist_ok=True)
     FIG.mkdir(parents=True, exist_ok=True)
     (run_dir / "nav_metrics.txt").write_text(text, encoding="utf-8")
@@ -99,7 +91,7 @@ def main():
         for c, panel in enumerate([img, PALETTE[gt], PALETTE[p], over]):
             axes[r, c].imshow(panel[:H0]); axes[r, c].axis("off")
         axes[r, 0].text(6, 28, f"#{i}", color="white", fontsize=10, bbox=dict(fc="black", alpha=0.6))
-    plt.tight_layout(); plt.savefig(FIG / f"car_as_road_{NAME}.png", dpi=120); plt.close()
+    plt.tight_layout(); plt.savefig(FIG / f"car_as_road_{name}.png", dpi=120); plt.close()
 
     # Figure 2: where the ROI sits
     fig, axs = plt.subplots(1, 2, figsize=(10, 4))
@@ -108,7 +100,7 @@ def main():
         img = (x.permute(1, 2, 0).numpy() * np.array(STD) + np.array(MEAN)).clip(0, 1)
         a.imshow(img[:H0]); a.add_patch(plt.Polygon(pts, fill=False, ec="yellow", lw=2)); a.axis("off")
     plt.tight_layout(); plt.savefig(FIG / "roi_check.png", dpi=120); plt.close()
-    print(f"\nSaved {run_dir / 'nav_metrics.txt'}, car_as_road_{NAME}.png and roi_check.png")
+    print(f"\nSaved {run_dir / 'nav_metrics.txt'}, car_as_road_{name}.png and roi_check.png")
 
 
 if __name__ == "__main__":

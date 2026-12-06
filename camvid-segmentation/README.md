@@ -5,7 +5,7 @@ Results overview: see the [top-level README](../README.md). Every run in detail:
 ## 1. Task and data
 
 - Dataset: CamVid, 701 labeled street images (360 x 480), SegNet-Tutorial version with 11 classes: Sky, Building, Pole, Road, Pavement, Tree, SignSymbol, Fence, Car, Pedestrian, Bicyclist. Pixels without a label are `Void` (label 11) and are ignored in the loss and in all metrics.
-- Splits: train 367, validation 101, test 233. Each split folder has a matching `*annot` folder with the label masks. The test set is used once, for reporting.
+- Splits: train 367, validation 101, test 233. Each split folder has a matching `*annot` folder with the label masks. The test set is never used for training or for choosing a checkpoint; it is only used for reporting (it was evaluated for every run, see section 6).
 - Images are padded from 360 x 480 to 384 x 480 so the networks' downsampling divides evenly. Padded pixels are labeled `Void`.
 - Navigation grouping: **Drivable** = Road; **Obstacle** = Building, Tree, Pole, SignSymbol, Fence, Car, Pedestrian, Bicyclist; **Other** = Sky, Pavement.
 
@@ -49,6 +49,8 @@ pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytor
 pip install -r requirements.txt
 ```
 
+`requirements.txt` lists everything except PyTorch and torchvision, which are installed first so that the CUDA build matches your GPU. Training and evaluation fall back to the CPU if no GPU is found (very slow for training); `measure.py` needs a CUDA GPU.
+
 Data (about 180 MB download, requires Git):
 
 ```
@@ -82,7 +84,7 @@ Evaluation, efficiency and figures:
 
 ```
 python src\eval_run.py --name both      # test metrics -> results/ablation.csv, results/runs/both/
-python src\evaluate.py both             # 11-class and 3-group metrics, qualitative figure
+python src\evaluate.py both             # 11-class and 3-group metrics, figure results/figures/test_predictions_both.png
 python src\nav_metrics.py both          # ROI metrics, car-called-road figure
 python src\measure.py                   # parameters, GFLOPs, FPS -> results/efficiency.csv
 python src\make_figures.py              # curves, bar charts, flow chart -> results/figures/paper/
@@ -101,6 +103,8 @@ Results are close to, but not bit-for-bit identical across machines (cuDNN autot
 
 ## 6. Notes and limitations
 
+- **Seeds.** `--seed` seeds Python, NumPy, PyTorch and the albumentations colour augmentations (separately for each data-loading worker); on the same machine, the same seed and settings give the same training log. The runs reported here were made before the albumentations pipeline was seeded, so their colour augmentations were random: re-running them gives statistically similar numbers (within the seed-to-seed spread), not identical ones. Results also differ slightly across GPU types.
+- **Test-set use.** The test set was evaluated for every run, and the final recipe was chosen from the ablation, where test results were visible next to validation. Validation shows the same ordering for the Dice effect, and the extra effect of strong augmentation is within the noise on both sets, so the conclusions do not depend on the test set. The reported test numbers are still not a perfectly untouched estimate.
 - The ablation and the architecture comparison use two seeds per setting; treat differences below about 1 mIoU point as noise.
 - The recipe was chosen on the U-Net. DeepLabV3+ seed 0 reached its best validation score at the last epoch, so it may profit from longer training.
 - Strong augmentation alone hurt thin classes; with the Dice term the harm disappears.

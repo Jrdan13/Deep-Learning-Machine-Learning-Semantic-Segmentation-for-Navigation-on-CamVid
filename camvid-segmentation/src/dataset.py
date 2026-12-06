@@ -3,13 +3,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 import torch
-from torch.utils.data import Dataset
+from torch.utils.data import Dataset, get_worker_info
 import albumentations as A
 from albumentations.pytorch import ToTensorV2
 
-CLASSES = ["Sky", "Building", "Pole", "Road", "Pavement", "Tree",
-           "SignSymbol", "Fence", "Car", "Pedestrian", "Bicyclist"]
-VOID = 11  # ignored in loss and metrics
+from common import VOID  # label of ignored pixels (padding, unlabelled)
+
 MEAN = (0.485, 0.456, 0.406)
 STD = (0.229, 0.224, 0.225)
 OUT_H, OUT_W = 384, 480  # 360x480 padded so the network sizes divide by 32
@@ -54,6 +53,14 @@ def random_scale_crop(img, mask, smin=0.75, smax=1.5):
     h, w = mask.shape
     y0, x0 = np.random.randint(0, h - OUT_H + 1), np.random.randint(0, w - OUT_W + 1)
     return img[y0:y0 + OUT_H, x0:x0 + OUT_W], mask[y0:y0 + OUT_H, x0:x0 + OUT_W]
+
+
+def seed_worker(worker_id):
+    """DataLoader worker_init_fn: give every worker its own albumentations random stream, derived from
+    the torch seed. albumentations does not follow random/numpy/torch seeding, and every worker
+    starts from a copy of the same pipeline, so without this all workers draw identical colour
+    augmentations and --seed does not make them reproducible."""
+    get_worker_info().dataset.tf.set_random_seed(torch.initial_seed() % 2 ** 32)
 
 
 class CamVidDataset(Dataset):

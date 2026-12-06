@@ -3,7 +3,6 @@ results/ablation.csv and results/efficiency.csv. Writes PNG (300 dpi) and PDF to
 results/figures/paper/. Runs that do not exist yet are skipped, so it is safe to run at any time."""
 import csv
 import re
-from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
@@ -11,13 +10,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
-ROOT = Path(__file__).resolve().parents[1]
-RUNS = ROOT / "results" / "runs"
+from common import ARCH_LABEL, CLASSES, ROOT, RUNS
+
 OUT = ROOT / "results" / "figures" / "paper"
 OUT.mkdir(parents=True, exist_ok=True)
 
-CLASSES = ["Sky", "Building", "Pole", "Road", "Pavement", "Tree",
-           "SignSymbol", "Fence", "Car", "Pedestrian", "Bicyclist"]
 RECIPES = {  # 2x2 ablation, two seeds each
     "Baseline\n(no aug, CE)": ["base", "base_s1"],
     "+ Strong aug": ["aug", "aug_s1"],
@@ -29,7 +26,6 @@ MODELS = {  # same recipe (strong aug, CE + Dice), two seeds each
     "FCN-8s": ["fcn_both", "fcn_both_s1"],
     "DeepLabV3+": ["dlv3p_both", "dlv3p_both_s1"],
 }
-ARCH_LABEL = {"unet": "U-Net", "fcn": "FCN-8s", "deeplabv3plus": "DeepLabV3+"}
 COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9"]
 
 plt.rcParams.update({
@@ -253,7 +249,7 @@ def fig_flowchart():
     box(ax, xs[1], ys[1], "5  Loss", "cross-entropy + Dice\nVoid pixels ignored", model)
     box(ax, xs[0], ys[1], "6  Optimisation", "AdamW, cosine schedule\n40 epochs, batch 4, fp32\nseeds 0 and 1", train)
     box(ax, xs[0], ys[2], "7  Model selection", "validation mIoU after every epoch\nkeep the best checkpoint", train)
-    box(ax, xs[1], ys[2], "8  Test evaluation", "233 unseen images, used once\nmIoU, Dice, per-class IoU", ev)
+    box(ax, xs[1], ys[2], "8  Test evaluation", "233 unseen images, never used for\ntraining or model selection\nmIoU, Dice, per-class IoU", ev)
     box(ax, xs[2], ys[2], "9  Navigation analysis", "Drivable / Obstacle / Other\nROI safety metrics, speed (FPS)", ev)
     g = 0.02
     for row in (0,):

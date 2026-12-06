@@ -1,43 +1,18 @@
 """Test-set evaluation of one run: 11-class and 3-group metrics, safety numbers, qualitative figure.
 Usage: python src\\evaluate.py <run name>      (default: both)"""
-import json
-import sys
-from pathlib import Path
+import argparse
 
 import numpy as np
 import torch
 import matplotlib.pyplot as plt
 from torch.utils.data import DataLoader
 
-from dataset import CamVidDataset, CLASSES, VOID, MEAN, STD
-from model import build_model, NUM_CLASSES
+from common import (CLASSES, DATA, FIG, GROUP, GROUP_NAMES, H0, NAV_COLORS, OUT, PALETTE, VOID,
+                    get_device, load_model, run_arch)
+from dataset import CamVidDataset, MEAN, STD
+from model import NUM_CLASSES
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data" / "camvid"
-CKPT = ROOT / "checkpoints"
-OUT = ROOT / "results"
-FIG = OUT / "figures"
 N = NUM_CLASSES
-
-# Run name from the command line; the architecture is read from the run's config.json.
-NAME = sys.argv[1] if len(sys.argv) > 1 else "both"
-_cfg = OUT / "runs" / NAME / "config.json"
-ARCH = json.loads(_cfg.read_text()).get("arch", "unet") if _cfg.exists() else "unet"
-
-# Navigation grouping: 0 = Drivable, 1 = Obstacle, 2 = Other (non-drivable, non-obstacle)
-GROUP = np.full(N, 1)
-GROUP[3] = 0            # Road
-GROUP[[0, 4]] = 2       # Sky, Pavement
-GROUP_NAMES = ["Drivable", "Obstacle", "Other"]
-NAV_COLORS = np.array([[0, 200, 0], [220, 30, 30], [140, 140, 140]], dtype=np.uint8)
-
-# Standard CamVid colors (+ black for Void)
-PALETTE = np.array([
-    [128, 128, 128], [128, 0, 0], [192, 192, 128], [128, 64, 128],
-    [60, 40, 222], [128, 128, 0], [192, 128, 128], [64, 64, 128],
-    [64, 0, 128], [64, 64, 0], [0, 128, 192], [0, 0, 0]], dtype=np.uint8)
-
-H0 = 360  # original CamVid height (the dataset pads to 384)
 
 
 def metrics(conf):
@@ -50,10 +25,13 @@ def metrics(conf):
 
 
 def main():
-    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = build_model(ARCH, pretrained=False).to(dev)
-    model.load_state_dict(torch.load(CKPT / NAME / "best.pt", map_location=dev))
-    model.eval()
+    ap = argparse.ArgumentParser(description="Test-set evaluation of one run.")
+    ap.add_argument("name", nargs="?", default="both", help="run name (default: both)")
+    name = ap.parse_args().name
+    arch = run_arch(name)  # read from the run's config.json
+
+    dev = get_device()
+    model = load_model(name, dev, arch)
 
     ds = CamVidDataset(DATA, "test")
     dl = DataLoader(ds, 4, shuffle=False, num_workers=0)
@@ -67,7 +45,7 @@ def main():
             conf += torch.bincount(y[keep] * N + pred[keep], minlength=N * N)
     conf = conf.view(N, N).cpu().numpy()  # rows = ground truth, cols = prediction
 
-    lines = [f"TEST SET ({len(ds)} images) - run {NAME} ({ARCH}, best.pt)", ""]
+    lines = [f"TEST SET ({len(ds)} images) - run {name} ({arch}, best.pt)", ""]
     iou, dice, acc = metrics(conf)
     lines += ["11-class results:", f"  {'class':<11} {'IoU':>7} {'Dice':>7}"]
     lines += [f"  {n:<11} {i:7.4f} {d:7.4f}" for n, i, d in zip(CLASSES, iou, dice)]
@@ -94,7 +72,7 @@ def main():
 
     text = "\n".join(lines)
     print(text)
-    run_dir = OUT / "runs" / NAME
+    run_dir = OUT / "runs" / name
     run_dir.mkdir(parents=True, exist_ok=True)
     FIG.mkdir(parents=True, exist_ok=True)
     (run_dir / "test_metrics.txt").write_text(text, encoding="utf-8")
@@ -117,7 +95,7 @@ def main():
             if r == 0:
                 axes[r, c].set_title(titles[c])
     plt.tight_layout()
-    path = FIG / f"test_predictions_{NAME}.png"
+    path = FIG / f"test_predictions_{name}.png"
     plt.savefig(path, dpi=130)
     print("\nSaved", path, "and", run_dir / "test_metrics.txt")
 

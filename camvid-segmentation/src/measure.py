@@ -5,15 +5,14 @@ import csv
 import statistics
 import subprocess
 import time
-from pathlib import Path
 
 import torch
 from torch.utils.flop_counter import FlopCounterMode
 
+from common import OUT as RESULTS
 from model import build_model, ARCHS
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "results" / "efficiency.csv"
+OUT = RESULTS / "efficiency.csv"
 COLS = ["arch", "params_M", "GFLOPs", "fps_batch1", "fps_max", "peak_mem_MB"]
 REPEATS, ITERS = 5, 100
 
@@ -29,6 +28,8 @@ def gpu_state():
 
 
 def main():
+    if not torch.cuda.is_available():
+        raise SystemExit("measure.py times the models on a CUDA GPU and none was found.")
     dev = torch.device("cuda")
     torch.backends.cudnn.benchmark = True
     print("GPU:", torch.cuda.get_device_name(0))
