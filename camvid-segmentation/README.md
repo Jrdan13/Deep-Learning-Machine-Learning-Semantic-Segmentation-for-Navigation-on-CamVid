@@ -97,7 +97,7 @@ python src\demo.py --camvid --start 0 --count 80          # CamVid test frames n
 python src\demo.py --video clip.mp4 --max-seconds 30      # 2x2 grid: original, U-Net, FCN-8s, DeepLabV3+
 ```
 
-The output goes to `results/demo/demo.mp4` and `demo_snapshot.png`. `--smooth 0.5` averages class probabilities over time to reduce flicker (demo only, not part of the evaluated models, and stated in the video). The speed shown in the video is the model forward pass only.
+The output goes to `results/demo/demo.mp4` and `demo_snapshot.png`. `results/demo/demo.gif` is a 720 px, 64-colour copy of the video for the GitHub front page, made with `ffmpeg -i results\demo\demo.mp4 -vf "fps=4,scale=720:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=64:stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle" -loop 0 results\demo\demo.gif`. `--smooth 0.5` averages class probabilities over time to reduce flicker (demo only, not part of the evaluated models, and stated in the video). The speed shown in the video is the model forward pass only.
 
 Results are close to, but not bit-for-bit identical across machines (cuDNN autotuning, GPU type).
 

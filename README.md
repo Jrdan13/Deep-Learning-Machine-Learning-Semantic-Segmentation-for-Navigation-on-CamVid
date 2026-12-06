@@ -56,9 +56,9 @@ Qualitative examples from the final U-Net (strong augmentation, cross-entropy + 
 
 ## Demo video
 
-![Demo frame: original image and the navigation maps of U-Net, FCN-8s and DeepLabV3+](camvid-segmentation/results/demo/demo_snapshot.png)
+![Demo: original image, ground truth and the navigation maps of U-Net, FCN-8s and DeepLabV3+ on CamVid test frames](camvid-segmentation/results/demo/demo.gif)
 
-A short street-video demo runs the three trained models side by side and overlays the navigation map (green = drivable, red = obstacle, gray = other). Open [`demo.mp4`](camvid-segmentation/results/demo/demo.mp4) on GitHub to play it. The speed shown for each model in the video is the model forward pass only. The models were trained on CamVid only (Cambridge, 2008, daytime), so on footage from other cameras, countries or lighting the results are noticeably worse. The input clip is not part of this repository.
+The demo runs the three trained models side by side on CamVid test frames, next to the ground truth, and overlays the navigation map (green = drivable, red = obstacle, gray = other). The animation above is a reduced-size copy; the full-quality video is [`demo.mp4`](camvid-segmentation/results/demo/demo.mp4) (open it on GitHub to play it). The FPS written on the video is measured live while the demo runs and is lower than the controlled benchmark in the table above (45.5 / 77.8 / 46.8 FPS), so use the table for speed comparisons. The models were trained on CamVid only (Cambridge, 2008, daytime), so on footage from other cameras, countries or lighting the results are noticeably worse. `demo.py --video` runs the same models on your own clip (not included in this repository).
 
 ## Repository layout
 
